@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Environment files
+.env
+.env.*
+!*.env.example
+backend/.env
+frontend/.env
+ml/.env
+
+# Build output
+frontend/dist/assets/
+
+# Runtime uploads and caches
+backend/uploads/*
+!backend/uploads/.gitkeep
+__pycache__/
+*.pyc
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

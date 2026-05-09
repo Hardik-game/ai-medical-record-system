@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MedAI Records</title>
+    <style>
+      :root {
+        --bg: #f4f8fb;
+        --panel: #ffffff;
+        --ink: #102033;
+        --muted: #64748b;
+        --line: #dbe7f0;
+        --blue: #2563eb;
+        --teal: #14b8a6;
+        --red: #b91c1c;
+        --green: #166534;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-width: 320px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      button, input, select, textarea { font: inherit; }
+      a { color: var(--blue); text-decoration: none; }
+      .shell { min-height: 100vh; display: grid; grid-template-columns: 260px 1fr; }
+      .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: 24px;
+        background: #0f2742;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .brand { font-size: 22px; font-weight: 850; }
+      .nav { display: grid; gap: 8px; }
+      .nav button, .logout {
+        min-height: 42px;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: transparent;
+        color: #dbeafe;
+        text-align: left;
+        cursor: pointer;
+      }
+      .nav button.active, .nav button:hover, .logout:hover { background: rgba(255,255,255,0.12); color: white; }
+      .logout { margin-top: auto; }
+      .main { padding: 28px; }
+      .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+      .eyebrow { margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: var(--blue); font-weight: 800; }
+      h1, h2, h3 { margin: 0; letter-spacing: 0; }
+      .page { display: none; gap: 18px; }
+      .page.active { display: grid; }
+      .panel, .metric, .hero, .auth-card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 14px 40px rgba(15, 23, 42, 0.07);
+      }
+      .panel { padding: 24px; }
+      .hero {
+        padding: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        background: linear-gradient(135deg, #ffffff, #ecfeff);
+      }
+      .hero h2 { max-width: 760px; font-size: clamp(25px, 3vw, 38px); line-height: 1.08; }
+      .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      .metric { padding: 18px; display: grid; gap: 8px; }
+      .metric span { color: var(--muted); }
+      .metric strong { font-size: 32px; }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      label { display: grid; gap: 8px; color: #334155; font-weight: 700; margin-bottom: 14px; }
+      input, select, textarea {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 11px 12px;
+        background: white;
+        color: #0f172a;
+      }
+      textarea { min-height: 92px; resize: vertical; }
+      .primary, .secondary {
+        border: 0;
+        border-radius: 8px;
+        padding: 12px 16px;
+        min-height: 44px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .primary { background: var(--blue); color: white; }
+      .secondary { background: #e0f2fe; color: #075985; }
+      .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+      .record {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 0;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      .record span { display: block; color: var(--muted); font-size: 14px; margin-top: 3px; }
+      .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+      .pill {
+        border: 1px solid #bfdbfe;
+        background: #eff6ff;
+        border-radius: 999px;
+        padding: 8px 10px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .pill.selected { background: var(--blue); color: white; border-color: var(--blue); }
+      .alert, .success {
+        padding: 12px;
+        border-radius: 8px;
+        margin: 12px 0;
+      }
+      .alert { color: var(--red); background: #fee2e2; }
+      .success { color: var(--green); background: #dcfce7; }
+      .chart {
+        height: 220px;
+        display: flex;
+        align-items: end;
+        gap: 10px;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #f8fafc;
+      }
+      .bar {
+        flex: 1;
+        min-width: 28px;
+        border-radius: 8px 8px 0 0;
+        background: linear-gradient(180deg, var(--blue), var(--teal));
+        position: relative;
+      }
+      .bar span {
+        position: absolute;
+        left: 50%;
+        bottom: -24px;
+        transform: translateX(-50%);
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .qr-box {
+        width: min(320px, 100%);
+        aspect-ratio: 1;
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 4px;
+        padding: 16px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .qr-cell { background: #0f172a; border-radius: 2px; }
+      .qr-cell.light { background: #e2e8f0; }
+      .auth-screen {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: linear-gradient(135deg, #eff6ff, #ecfeff);
+      }
+      .auth-card { width: min(760px, 100%); padding: 32px; }
+      .app { display: none; }
+      .app.active { display: block; }
+      .hidden { display: none !important; }
+      @media (max-width: 860px) {
+        .shell { grid-template-columns: 1fr; }
+        .sidebar { position: static; height: auto; }
+        .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .stats, .grid { grid-template-columns: 1fr; }
+        .hero { flex-direction: column; align-items: stretch; }
+        .main { padding: 18px; }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="authScreen" class="auth-screen">
+      <form class="auth-card" id="authForm">
+        <p class="eyebrow">Smart healthcare workspace</p>
+        <h1>MedAI Records</h1>
+        <p style="color:var(--muted)">Standalone frontend for patient records, AI prediction, QR access, appointments, and doctor prescriptions.</p>
+        <div id="authMsg"></div>
+        <div class="grid">
+          <label>Name <input id="name" placeholder="Your name" required /></label>
+          <label>Email <input id="email" type="email" placeholder="you@example.com" required /></label>
+          <label>Password <input id="password" type="password" placeholder="password" required /></label>
+          <label>Role
+            <select id="role">
+              <option value="patient">Patient</option>
+              <option value="doctor">Doctor</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="primary" type="submit">Enter App</button>
+          <button class="secondary" type="button" id="demoPatient">Demo Patient</button>
+          <button class="secondary" type="button" id="demoDoctor">Demo Doctor</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="app" class="app">
+      <div class="shell">
+        <aside class="sidebar">
+          <div class="brand">MedAI Records</div>
+          <div>
+            <p class="eyebrow" style="color:#93c5fd">Signed in</p>
+            <strong id="signedName">User</strong>
+            <div id="signedRole" style="color:#bfdbfe;margin-top:4px">patient</div>
+          </div>
+          <nav class="nav" id="nav"></nav>
+          <button class="logout" id="logout">Logout</button>
+        </aside>
+
+        <main class="main">
+          <header class="topbar">
+            <div>
+              <p class="eyebrow" id="pageEyebrow">Dashboard</p>
+              <h1 id="pageTitle">Patient Dashboard</h1>
+            </div>
+            <button class="secondary" id="saveDemo">Save Demo Data</button>
+          </header>
+
+          <section id="dashboard" class="page active">
+            <div class="hero">
+              <div>
+                <p class="eyebrow">Patient workspace</p>
+                <h2>Medical history, predictions, recovery trends, and temporary doctor access.</h2>
+              </div>
+              <button class="primary" data-open="predict">Start Prediction</button>
+            </div>
+            <div class="stats">
+              <div class="metric"><span>Total reports</span><strong id="reportCount">0</strong></div>
+              <div class="metric"><span>Last health score</span><strong id="healthScore">-</strong></div>
+              <div class="metric"><span>Predictions</span><strong id="predictionCount">0</strong></div>
+            </div>
+            <div class="grid">
+              <div class="panel">
+                <h2>Recovery trend</h2>
+                <div class="chart" id="trendChart"></div>
+              </div>
+              <div class="panel">
+                <h2>Disease frequency</h2>
+                <div id="diseaseFrequency"></div>
+              </div>
+            </div>
+            <div class="panel">
+              <h2>Recent records</h2>
+              <div id="recordList"></div>
+            </div>
+          </section>
+
+          <section id="upload" class="page">
+            <div class="panel">
+              <h2>Upload medical record</h2>
+              <div id="uploadMsg"></div>
+              <form id="uploadForm">
+                <label>Report file <input type="file" id="reportFile" accept=".pdf,.png,.jpg,.jpeg" /></label>
+                <label>Diagnosis <input id="diagnosis" placeholder="Optional diagnosis" /></label>
+                <label>Symptoms <textarea id="uploadSymptoms" placeholder="fever, cough, fatigue"></textarea></label>
+                <button class="primary">Add Record</button>
+              </form>
+            </div>
+          </section>
+
+          <section id="predict" class="page">
+            <div class="panel">
+              <h2>Disease prediction</h2>
+              <p style="color:var(--muted)">Select symptoms and run a local demo prediction. Backend integration can be added with the Express API.</p>
+              <div class="pill-row" id="symptomPills"></div>
+              <label>More symptoms <textarea id="customSymptoms" placeholder="comma separated symptoms"></textarea></label>
+              <button class="primary" id="runPredict">Run AI Prediction</button>
+            </div>
+            <div class="panel hidden" id="predictionPanel">
+              <p class="eyebrow">AI prediction</p>
+              <h2 id="predictedDisease"></h2>
+              <p id="confidence"></p>
+              <div class="pill-row" id="precautions"></div>
+              <h3>Similar cases</h3>
+              <div id="similarCases"></div>
+            </div>
+          </section>
+
+          <section id="qr" class="page">
+            <div class="panel">
+              <h2>Temporary doctor QR access</h2>
+              <label>Access duration
+                <select id="qrDuration">
+                  <option value="15">15 minutes</option>
+                  <option value="30">30 minutes</option>
+                  <option value="60">1 hour</option>
+                </select>
+              </label>
+              <button class="primary" id="generateQr">Generate QR</button>
+              <div class="row" style="margin-top:18px;align-items:flex-start">
+                <div class="qr-box" id="qrBox"></div>
+                <div>
+                  <p><strong>Access token</strong></p>
+                  <textarea id="qrToken" readonly placeholder="Generate a QR token"></textarea>
+                  <p id="qrExpiry" style="color:var(--muted)"></p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="appointments" class="page">
+            <div class="panel">
+              <h2>Book appointment</h2>
+              <form id="appointmentForm">
+                <div class="grid">
+                  <label>Doctor <select id="doctorSelect"></select></label>
+                  <label>Date and time <input id="appointmentTime" type="datetime-local" required /></label>
+                </div>
+                <label>Reason <textarea id="appointmentReason" placeholder="Brief reason for visit"></textarea></label>
+                <button class="primary">Request Appointment</button>
+              </form>
+              <div id="appointmentMsg"></div>
+            </div>
+          </section>
+
+          <section id="doctor" class="page">
+            <div class="hero">
+              <div>
+                <p class="eyebrow">Doctor workspace</p>
+                <h2>Scan access tokens, review history, and save prescriptions.</h2>
+              </div>
+            </div>
+            <div class="panel">
+              <h2>Scan QR token</h2>
+              <label>Paste patient token <textarea id="scanToken" placeholder="Paste generated token here"></textarea></label>
+              <button class="primary" id="scanQr">Open Patient History</button>
+              <div id="scanMsg"></div>
+            </div>
+            <div class="panel">
+              <h2>Patient history</h2>
+              <div id="doctorRecords"></div>
+            </div>
+            <div class="panel">
+              <h2>Add prescription</h2>
+              <div class="grid">
+                <label>Medicine <input id="medicine" placeholder="Paracetamol 500mg" /></label>
+                <label>Recommendations <input id="recommendations" placeholder="Rest and hydrate" /></label>
+              </div>
+              <label>Notes <textarea id="notes" placeholder="Consultation notes"></textarea></label>
+              <button class="primary" id="savePrescription">Save Prescription</button>
+              <div id="prescriptionMsg"></div>
+            </div>
+          </section>
+
+          <section id="profile" class="page">
+            <div class="panel">
+              <h2>Profile</h2>
+              <form id="profileForm">
+                <div class="grid">
+                  <label>Name <input id="profileName" /></label>
+                  <label>Age <input id="profileAge" type="number" /></label>
+                  <label>Phone <input id="profilePhone" /></label>
+                  <label>Specialization <input id="profileSpecialization" /></label>
+                </div>
+                <button class="primary">Save Profile</button>
+              </form>
+              <div id="profileMsg"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </section>
+
+    <script>
+      const symptoms = ["fever", "cough", "chest_pain", "headache", "fatigue", "vomiting", "high_blood_pressure", "diabetes", "nausea", "breathlessness", "chills", "sweating"];
+      const doctors = [
+        { id: "doc-1", name: "Dr. Asha Mehta", specialization: "General Physician" },
+        { id: "doc-2", name: "Dr. Rohan Shah", specialization: "Cardiologist" },
+        { id: "doc-3", name: "Dr. Neha Patil", specialization: "Endocrinologist" }
+      ];
+      let state = JSON.parse(localStorage.getItem("medai-demo") || "null") || {
+        user: null,
+        records: [
+          { diagnosis: "Common Cold", symptoms: ["fever", "cough"], healthScore: 78, date: new Date(Date.now() - 86400000 * 8).toISOString(), file: "old-report.pdf" },
+          { diagnosis: "Migraine", symptoms: ["headache", "nausea"], healthScore: 84, date: new Date(Date.now() - 86400000 * 3).toISOString(), file: "prescription.jpg" }
+        ],
+        predictions: [],
+        appointments: [],
+        prescriptions: []
+      };
+      let selectedSymptoms = [];
+
+      const $ = (id) => document.getElementById(id);
+      const save = () => localStorage.setItem("medai-demo", JSON.stringify(state));
+      const message = (text, type = "success") => `<div class="${type}">${text}</div>`;
+
+      function login(user) {
+        state.user = user;
+        save();
+        $("authScreen").classList.add("hidden");
+        $("app").classList.add("active");
+        $("signedName").textContent = user.name;
+        $("signedRole").textContent = user.role;
+        renderNav();
+        openPage(user.role === "doctor" ? "doctor" : "dashboard");
+      }
+
+      function renderNav() {
+        const role = state.user.role;
+        const items = role === "doctor"
+          ? [["doctor", "Doctor Dashboard"], ["profile", "Profile"]]
+          : [["dashboard", "Dashboard"], ["upload", "Reports"], ["predict", "Predict"], ["qr", "QR Access"], ["appointments", "Appointments"], ["profile", "Profile"]];
+        $("nav").innerHTML = items.map(([id, label]) => `<button data-open="${id}">${label}</button>`).join("");
+      }
+
+      function openPage(id) {
+        document.querySelectorAll(".page").forEach((page) => page.classList.toggle("active", page.id === id));
+        document.querySelectorAll("[data-open]").forEach((btn) => btn.classList.toggle("active", btn.dataset.open === id));
+        const titles = {
+          dashboard: ["Dashboard", "Patient Dashboard"],
+          upload: ["Medical Records", "Upload Reports"],
+          predict: ["AI Prediction", "Disease Prediction"],
+          qr: ["Temporary Access", "QR Generator"],
+          appointments: ["Care", "Appointments"],
+          doctor: ["Doctor", "Doctor Dashboard"],
+          profile: ["Account", "Profile"]
+        };
+        $("pageEyebrow").textContent = titles[id][0];
+        $("pageTitle").textContent = titles[id][1];
+        render();
+      }
+
+      function render() {
+        $("reportCount").textContent = state.records.length;
+        $("predictionCount").textContent = state.predictions.length;
+        $("healthScore").textContent = state.records.at(-1)?.healthScore || "-";
+        $("recordList").innerHTML = state.records.length ? state.records.slice().reverse().map(record => `
+          <div class="record">
+            <div><strong>${record.diagnosis}</strong><span>${new Date(record.date).toLocaleString()} | ${record.symptoms.join(", ")}</span></div>
+            <span>${record.file || "prediction"}</span>
+          </div>
+        `).join("") : message("No records yet. Upload a report or run prediction.", "alert");
+        $("doctorRecords").innerHTML = $("recordList").innerHTML;
+        renderTrend();
+        renderDiseaseFrequency();
+        $("doctorSelect").innerHTML = doctors.map(doc => `<option value="${doc.id}">${doc.name} - ${doc.specialization}</option>`).join("");
+        if (state.user) {
+          $("profileName").value = state.user.name || "";
+          $("profileAge").value = state.user.age || "";
+          $("profilePhone").value = state.user.phone || "";
+          $("profileSpecialization").value = state.user.specialization || "";
+        }
+      }
+
+      function renderTrend() {
+        const records = state.records.length ? state.records : [{ healthScore: 60 }, { healthScore: 75 }, { healthScore: 82 }];
+        $("trendChart").innerHTML = records.map((record, index) => {
+          const height = Math.max(20, record.healthScore || 50);
+          return `<div class="bar" style="height:${height}%"><span>V${index + 1}</span></div>`;
+        }).join("");
+      }
+
+      function renderDiseaseFrequency() {
+        const counts = {};
+        state.records.forEach(record => counts[record.diagnosis] = (counts[record.diagnosis] || 0) + 1);
+        $("diseaseFrequency").innerHTML = Object.keys(counts).length
+          ? Object.entries(counts).map(([name, count]) => `<div class="record"><strong>${name}</strong><span>${count} case${count > 1 ? "s" : ""}</span></div>`).join("")
+          : message("Disease frequency appears after records are added.", "alert");
+      }
+
+      function predictDisease(list) {
+        const set = new Set(list);
+        if (set.has("chest_pain") || set.has("breathlessness")) return ["Bronchial Asthma", 0.86, ["Use prescribed inhaler", "Avoid smoke", "Consult doctor"]];
+        if (set.has("diabetes") || set.has("high_blood_pressure")) return ["Diabetes", 0.82, ["Monitor glucose", "Walk daily", "Follow diet plan"]];
+        if (set.has("fever") && set.has("cough")) return ["Common Cold", 0.91, ["Hydrate", "Rest", "Steam inhalation"]];
+        if (set.has("headache") && set.has("nausea")) return ["Migraine", 0.78, ["Rest in dark room", "Avoid triggers", "Consult doctor"]];
+        return ["Viral Fever", 0.73, ["Track temperature", "Hydrate", "Seek medical advice"]];
+      }
+
+      function renderQr(token) {
+        $("qrBox").innerHTML = "";
+        for (let i = 0; i < 81; i++) {
+          const cell = document.createElement("div");
+          cell.className = "qr-cell" + (((token.charCodeAt(i % token.length) + i) % 3) ? "" : " light");
+          $("qrBox").appendChild(cell);
+        }
+      }
+
+      document.addEventListener("click", (event) => {
+        const target = event.target.closest("[data-open]");
+        if (target) openPage(target.dataset.open);
+      });
+
+      $("authForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        login({ name: $("name").value, email: $("email").value, role: $("role").value });
+      });
+      $("demoPatient").onclick = () => login({ name: "Demo Patient", email: "patient@demo.com", role: "patient" });
+      $("demoDoctor").onclick = () => login({ name: "Demo Doctor", email: "doctor@demo.com", role: "doctor", specialization: "General Physician" });
+      $("logout").onclick = () => {
+        state.user = null;
+        save();
+        location.reload();
+      };
+      $("saveDemo").onclick = () => {
+        save();
+        alert("Demo data saved in browser local storage.");
+      };
+
+      $("symptomPills").innerHTML = symptoms.map(symptom => `<button class="pill" type="button" data-symptom="${symptom}">${symptom.replaceAll("_", " ")}</button>`).join("");
+      $("symptomPills").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-symptom]");
+        if (!button) return;
+        const symptom = button.dataset.symptom;
+        selectedSymptoms = selectedSymptoms.includes(symptom) ? selectedSymptoms.filter(item => item !== symptom) : [...selectedSymptoms, symptom];
+        button.classList.toggle("selected");
+      });
+
+      $("runPredict").onclick = () => {
+        const custom = $("customSymptoms").value.split(",").map(item => item.trim()).filter(Boolean);
+        const all = [...selectedSymptoms, ...custom];
+        if (!all.length) return alert("Select or type at least one symptom.");
+        const [disease, confidence, precautions] = predictDisease(all);
+        const healthScore = Math.max(35, 95 - all.length * 5);
+        const record = { diagnosis: disease, symptoms: all, healthScore, date: new Date().toISOString(), file: "" };
+        state.records.push(record);
+        state.predictions.push({ disease, confidence, precautions });
+        save();
+        $("predictionPanel").classList.remove("hidden");
+        $("predictedDisease").textContent = disease;
+        $("confidence").textContent = `Confidence: ${Math.round(confidence * 100)}% | Health score: ${healthScore}`;
+        $("precautions").innerHTML = precautions.map(item => `<span class="pill">${item}</span>`).join("");
+        $("similarCases").innerHTML = state.records.slice(-3).reverse().map(item => `<div class="record"><strong>${item.diagnosis}</strong><span>${Math.round(70 + Math.random() * 25)}% match</span></div>`).join("");
+        render();
+      };
+
+      $("uploadForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const file = $("reportFile").files[0];
+        const symptomsList = $("uploadSymptoms").value.split(",").map(item => item.trim()).filter(Boolean);
+        state.records.push({
+          diagnosis: $("diagnosis").value || "Medical Report",
+          symptoms: symptomsList,
+          healthScore: Math.max(45, 90 - symptomsList.length * 4),
+          date: new Date().toISOString(),
+          file: file ? file.name : "manual-entry"
+        });
+        save();
+        $("uploadMsg").innerHTML = message("Record added to dashboard.");
+        event.target.reset();
+        render();
+      });
+
+      $("generateQr").onclick = () => {
+        const mins = Number($("qrDuration").value);
+        const expiresAt = new Date(Date.now() + mins * 60000).toISOString();
+        const token = btoa(JSON.stringify({ patient: state.user.name, expiresAt, access: "temporary" }));
+        $("qrToken").value = token;
+        $("qrExpiry").textContent = `Expires at ${new Date(expiresAt).toLocaleString()}`;
+        renderQr(token);
+      };
+
+      $("appointmentForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const doctor = doctors.find(doc => doc.id === $("doctorSelect").value);
+        state.appointments.push({ doctor: doctor.name, time: $("appointmentTime").value, reason: $("appointmentReason").value });
+        save();
+        $("appointmentMsg").innerHTML = message(`Appointment requested with ${doctor.name}.`);
+        event.target.reset();
+      });
+
+      $("scanQr").onclick = () => {
+        try {
+          const data = JSON.parse(atob($("scanToken").value.trim()));
+          $("scanMsg").innerHTML = message(`Access granted for ${data.patient} until ${new Date(data.expiresAt).toLocaleString()}.`);
+        } catch {
+          $("scanMsg").innerHTML = message("Invalid token. Paste the token generated on the QR page.", "alert");
+        }
+      };
+
+      $("savePrescription").onclick = () => {
+        state.prescriptions.push({ medicine: $("medicine").value, recommendations: $("recommendations").value, notes: $("notes").value, date: new Date().toISOString() });
+        save();
+        $("prescriptionMsg").innerHTML = message("Prescription saved in demo storage.");
+      };
+
+      $("profileForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        state.user.name = $("profileName").value;
+        state.user.age = $("profileAge").value;
+        state.user.phone = $("profilePhone").value;
+        state.user.specialization = $("profileSpecialization").value;
+        save();
+        $("profileMsg").innerHTML = message("Profile saved.");
+        $("signedName").textContent = state.user.name;
+      });
+
+      if (state.user) login(state.user);
+      renderQr("medai");
+    </script>
+  </body>
+</html>
